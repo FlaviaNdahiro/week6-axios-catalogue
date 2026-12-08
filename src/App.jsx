@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react"
+
 import {
   getProducts,
   getCategories,
@@ -11,6 +12,7 @@ import {
 import ProductCard from "./components/ProductCard.jsx"
 import ProductSkeleton from "./components/ProductSkeleton.jsx"
 import ProductDetailsDialog from "./components/ProductDetailsDialog.jsx"
+import AxiosMethodsDemo from "./components/AxiosMethodsDemo.jsx"
 
 const PAGE_SIZE = 12
 
@@ -239,8 +241,8 @@ function App() {
         </div>
       </header>
 
+      {/* Product catalogue */}
       <section className="mx-auto max-w-7xl px-6 py-10">
-        {/* Section heading */}
         <div className="mb-8">
           <h2 className="text-2xl font-bold text-gray-800">
             Our Products
@@ -364,6 +366,9 @@ function App() {
           </p>
         )}
       </section>
+
+      {/* Axios HTTP methods demonstration */}
+      <AxiosMethodsDemo />
 
       {/* Product details dialog */}
       <ProductDetailsDialog
