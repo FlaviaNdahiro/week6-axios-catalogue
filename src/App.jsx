@@ -5,18 +5,33 @@ import {
   getCategories,
   getProductsByCategory,
   searchProducts,
+  getProduct,
 } from "./api/products.js"
 
 import ProductCard from "./components/ProductCard.jsx"
 import ProductSkeleton from "./components/ProductSkeleton.jsx"
+import ProductDetailsDialog from "./components/ProductDetailsDialog.jsx"
+
+const PAGE_SIZE = 12
 
 function App() {
   const [products, setProducts] = useState([])
+  const [remainingProducts, setRemainingProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [selectedCategory, setSelectedCategory] = useState("all")
   const [searchQuery, setSearchQuery] = useState("")
+  const [totalProducts, setTotalProducts] = useState(0)
+  const [nextSkip, setNextSkip] = useState(0)
+  const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState("")
+  const [loadMoreError, setLoadMoreError] = useState("")
+
+  // Product details dialog state
+  const [selectedProduct, setSelectedProduct] = useState(null)
+  const [detailsLoading, setDetailsLoading] = useState(false)
+  const [detailsError, setDetailsError] = useState("")
 
   // Load categories once
   useEffect(() => {
@@ -41,32 +56,35 @@ function App() {
     return () => controller.abort()
   }, [])
 
-  // Load products, filter by category, and search
+  // Load products, search, and filter by category
   useEffect(() => {
     const controller = new AbortController()
     const query = searchQuery.trim()
 
-    async function loadProducts() {
+    async function loadCatalogue() {
       try {
         setLoading(true)
         setError("")
+        setLoadMoreError("")
+        setProducts([])
+        setRemainingProducts([])
+        setTotalProducts(0)
+        setNextSkip(0)
+        setHasMore(false)
 
         let productsData
 
         if (query) {
-          // Search products using Axios
           productsData = await searchProducts(query, {
             signal: controller.signal,
           })
         } else if (selectedCategory === "all") {
-          // Load the first 12 products
           productsData = await getProducts({
-            limit: 12,
+            limit: PAGE_SIZE,
             skip: 0,
             signal: controller.signal,
           })
         } else {
-          // Load products from the selected category
           productsData = await getProductsByCategory(
             selectedCategory,
             { signal: controller.signal }
@@ -82,7 +100,27 @@ function App() {
           )
         }
 
-        setProducts(results)
+        // Display the first 12 products
+        setProducts(results.slice(0, PAGE_SIZE))
+
+        // Keep remaining products for Load More
+        setRemainingProducts(results.slice(PAGE_SIZE))
+
+        const isFullCatalogue = !query && selectedCategory === "all"
+
+        setTotalProducts(
+          isFullCatalogue ? productsData.total : results.length
+        )
+
+        setHasMore(
+          isFullCatalogue
+            ? productsData.total > productsData.products.length
+            : results.length > PAGE_SIZE
+        )
+
+        if (isFullCatalogue) {
+          setNextSkip(productsData.products.length)
+        }
       } catch (err) {
         if (err.code !== "ERR_CANCELED") {
           setError(
@@ -98,22 +136,97 @@ function App() {
       }
     }
 
-    // Wait briefly while the user is typing
+    // Debounce search requests
     const delay = query ? 300 : 0
+    const timer = setTimeout(loadCatalogue, delay)
 
-    const timer = setTimeout(() => {
-      loadProducts()
-    }, delay)
-
-    // Cancel the previous request when the search changes
+    // Cancel previous requests when filters change
     return () => {
       clearTimeout(timer)
       controller.abort()
     }
   }, [searchQuery, selectedCategory])
 
+  // Fetch full details when a product is clicked
+  async function handleProductClick(productId) {
+    try {
+      setSelectedProduct(null)
+      setDetailsError("")
+      setDetailsLoading(true)
+
+      const productData = await getProduct(productId)
+
+      setSelectedProduct(productData)
+    } catch (err) {
+      console.error("Failed to load product details:", err)
+
+      setDetailsError(
+        err.response?.data?.message ||
+        err.message ||
+        "Failed to load product details."
+      )
+
+      setSelectedProduct({ id: productId })
+    } finally {
+      setDetailsLoading(false)
+    }
+  }
+
+  // Close product details dialog
+  function handleCloseDetails() {
+    setSelectedProduct(null)
+    setDetailsError("")
+  }
+
+  // Load the next 12 products
+  async function handleLoadMore() {
+    try {
+      setLoadingMore(true)
+      setLoadMoreError("")
+
+      if (remainingProducts.length > 0) {
+        const nextProducts = remainingProducts.slice(0, PAGE_SIZE)
+
+        setProducts((currentProducts) => [
+          ...currentProducts,
+          ...nextProducts,
+        ])
+
+        setRemainingProducts((currentProducts) =>
+          currentProducts.slice(PAGE_SIZE)
+        )
+
+        setHasMore(remainingProducts.length > PAGE_SIZE)
+      } else {
+        const productsData = await getProducts({
+          limit: PAGE_SIZE,
+          skip: nextSkip,
+        })
+
+        setProducts((currentProducts) => [
+          ...currentProducts,
+          ...productsData.products,
+        ])
+
+        const newSkip = nextSkip + productsData.products.length
+
+        setNextSkip(newSkip)
+        setHasMore(newSkip < productsData.total)
+      }
+    } catch (err) {
+      setLoadMoreError(
+        err.response?.data?.message ||
+        err.message ||
+        "Could not load more products."
+      )
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
   return (
     <main className="min-h-screen bg-gray-50">
+      {/* Header */}
       <header className="bg-green-700 px-6 py-8 text-white">
         <div className="mx-auto max-w-7xl">
           <h1 className="text-3xl font-bold">
@@ -127,13 +240,16 @@ function App() {
       </header>
 
       <section className="mx-auto max-w-7xl px-6 py-10">
+        {/* Section heading */}
         <div className="mb-8">
           <h2 className="text-2xl font-bold text-gray-800">
             Our Products
           </h2>
 
           <p className="mt-1 text-sm text-gray-500">
-            {products.length} products displayed
+            {loading
+              ? "Loading products..."
+              : `${products.length} of ${totalProducts} products displayed`}
           </p>
         </div>
 
@@ -187,7 +303,7 @@ function App() {
         {/* Loading skeleton */}
         {loading && (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: 12 }).map((_, index) => (
+            {Array.from({ length: PAGE_SIZE }).map((_, index) => (
               <ProductSkeleton key={index} />
             ))}
           </div>
@@ -207,6 +323,7 @@ function App() {
               <ProductCard
                 key={product.id}
                 product={product}
+                onClick={() => handleProductClick(product.id)}
               />
             ))}
           </div>
@@ -219,12 +336,42 @@ function App() {
           </p>
         )}
 
+        {/* Load More button */}
+        {!loading && !error && hasMore && (
+          <div className="mt-10 text-center">
+            <button
+              type="button"
+              onClick={handleLoadMore}
+              disabled={loadingMore}
+              className="rounded-lg bg-green-700 px-8 py-3 font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loadingMore ? "Loading..." : "Load More"}
+            </button>
+          </div>
+        )}
+
+        {/* Load More error */}
+        {loadMoreError && (
+          <p className="mt-4 text-center text-red-600">
+            {loadMoreError}
+          </p>
+        )}
+
+        {/* Category count */}
         {!loading && !error && (
           <p className="mt-8 text-sm text-gray-500">
             Available categories: {categories.length}
           </p>
         )}
       </section>
+
+      {/* Product details dialog */}
+      <ProductDetailsDialog
+        product={selectedProduct}
+        loading={detailsLoading}
+        error={detailsError}
+        onClose={handleCloseDetails}
+      />
     </main>
   )
 }

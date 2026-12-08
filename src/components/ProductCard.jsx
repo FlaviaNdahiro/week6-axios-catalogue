@@ -1,7 +1,19 @@
 
-function ProductCard({ product }) {
+function ProductCard({ product, onClick }) {
   return (
-    <article className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition-shadow hover:shadow-lg">
+    <article
+      onClick={onClick}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault()
+          onClick()
+        }
+      }}
+      role="button"
+      tabIndex={0}
+      aria-label={`View details for ${product.title}`}
+      className="cursor-pointer overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition-shadow hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-green-600"
+    >
       {/* Product image */}
       <div className="flex h-56 items-center justify-center bg-gray-50 p-4">
         <img
@@ -30,6 +42,10 @@ function ProductCard({ product }) {
 
         <p className="mt-2 text-sm capitalize text-gray-500">
           {product.category}
+        </p>
+
+        <p className="mt-4 text-sm font-medium text-green-700">
+          Click to view details
         </p>
       </div>
     </article>
