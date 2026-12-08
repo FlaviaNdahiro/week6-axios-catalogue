@@ -1,9 +1,9 @@
 
 import axios from "axios"
 
-export const dummy = axios.create({
+export const storeApi = axios.create({
   baseURL: "https://dummyjson.com",
-  timeout: 8000,
+  timeout: 10000,
   headers: {
     Accept: "application/json",
   },

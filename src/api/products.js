@@ -1,42 +1,46 @@
 
-import { dummy } from "./client.js"
+import { storeApi } from "./client.js"
 
 // Get products with pagination
-export async function getProducts({ limit = 12, skip = 0 } = {}) {
-  const { data } = await dummy.get("/products", {
+export async function getProducts({
+  limit = 12,
+  skip = 0,
+  signal,
+} = {}) {
+  const { data } = await storeApi.get("/products", {
     params: { limit, skip },
+    signal,
   })
 
   return data
 }
 
 // Search products
-export async function searchProducts(q) {
-  const { data } = await dummy.get("/products/search", {
+export async function searchProducts(q, { signal } = {}) {
+  const { data } = await storeApi.get("/products/search", {
     params: { q },
+    signal,
   })
 
-  return data.products
+  return data
 }
 
 // Get one product by ID
 export async function getProduct(id) {
-  const { data } = await dummy.get(`/products/${id}`)
-
+  const { data } = await storeApi.get(`/products/${id}`)
   return data
 }
 
-// Get all product categories
+// Get categories
 export async function getCategories() {
-  const { data } = await dummy.get("/products/category-list")
-
+  const { data } = await storeApi.get("/products/categories")
   return data
 }
 
 // Get products by category
-export async function getProductsByCategory(slug) {
-  const { data } = await dummy.get(
-    `/products/category/${encodeURIComponent(slug)}`
+export async function getProductsByCategory(category) {
+  const { data } = await storeApi.get(
+    `/products/category/${encodeURIComponent(category)}`
   )
 
   return data
