@@ -26,22 +26,27 @@ export async function searchProducts(q, { signal } = {}) {
 }
 
 // Get one product by ID
-export async function getProduct(id) {
-  const { data } = await storeApi.get(`/products/${id}`)
+export async function getProduct(id, { signal } = {}) {
+  const { data } = await storeApi.get(`/products/${id}`, { signal })
   return data
 }
 
-// Get categories
-export async function getCategories() {
-  const { data } = await storeApi.get("/products/categories")
+// Get all categories
+export async function getCategories({ signal } = {}) {
+  const { data } = await storeApi.get("/products/category-list", {
+    signal,
+  })
+
   return data
 }
 
 // Get products by category
-export async function getProductsByCategory(category) {
+export async function getProductsByCategory(category, { signal } = {}) {
   const { data } = await storeApi.get(
-    `/products/category/${encodeURIComponent(category)}`
+    `/products/category/${encodeURIComponent(category)}`,
+    { signal }
   )
 
   return data
 }
+
