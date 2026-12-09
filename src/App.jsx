@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react"
 
 import {
@@ -8,6 +7,8 @@ import {
   searchProducts,
   getProduct,
 } from "./api/products.js"
+
+import { getErrorMessage } from "./api/errorHandler.js"
 
 import ProductCard from "./components/ProductCard.jsx"
 import ProductSkeleton from "./components/ProductSkeleton.jsx"
@@ -48,7 +49,10 @@ function App() {
         setCategories(categoriesData)
       } catch (err) {
         if (err.code !== "ERR_CANCELED") {
-          console.error("Failed to load categories:", err.message)
+          console.error(
+            "Failed to load categories:",
+            getErrorMessage(err, "Failed to load categories.")
+          )
         }
       }
     }
@@ -108,7 +112,8 @@ function App() {
         // Keep remaining products for Load More
         setRemainingProducts(results.slice(PAGE_SIZE))
 
-        const isFullCatalogue = !query && selectedCategory === "all"
+        const isFullCatalogue =
+          !query && selectedCategory === "all"
 
         setTotalProducts(
           isFullCatalogue ? productsData.total : results.length
@@ -126,9 +131,7 @@ function App() {
       } catch (err) {
         if (err.code !== "ERR_CANCELED") {
           setError(
-            err.response?.data?.message ||
-            err.message ||
-            "Failed to load products."
+            getErrorMessage(err, "Failed to load products.")
           )
         }
       } finally {
@@ -160,14 +163,14 @@ function App() {
 
       setSelectedProduct(productData)
     } catch (err) {
-      console.error("Failed to load product details:", err)
-
-      setDetailsError(
-        err.response?.data?.message ||
-        err.message ||
+      const message = getErrorMessage(
+        err,
         "Failed to load product details."
       )
 
+      console.error("Failed to load product details:", message)
+
+      setDetailsError(message)
       setSelectedProduct({ id: productId })
     } finally {
       setDetailsLoading(false)
@@ -217,9 +220,7 @@ function App() {
       }
     } catch (err) {
       setLoadMoreError(
-        err.response?.data?.message ||
-        err.message ||
-        "Could not load more products."
+        getErrorMessage(err, "Could not load more products.")
       )
     } finally {
       setLoadingMore(false)

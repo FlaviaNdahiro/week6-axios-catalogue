@@ -1,5 +1,5 @@
-
 import { useRef, useState } from "react"
+
 import {
   demonstrateGet,
   demonstratePost,
@@ -8,6 +8,8 @@ import {
   demonstrateDelete,
   demonstrateParallelRequests,
 } from "../api/httpMethods.js"
+
+import { getErrorMessage } from "../api/errorHandler.js"
 
 function AxiosMethodsDemo() {
   const [result, setResult] = useState(null)
@@ -31,15 +33,9 @@ function AxiosMethodsDemo() {
       const data = await demoFunction(controller?.signal)
       setResult(data)
     } catch (err) {
-      if (err.code === "ERR_CANCELED") {
-        setError("Request cancelled successfully.")
-      } else {
-        setError(
-          err.response?.data?.message ||
-          err.message ||
-          "The request failed."
-        )
-      }
+      setError(
+        getErrorMessage(err, "The request failed.")
+      )
     } finally {
       setLoading(false)
       setCanCancel(false)
