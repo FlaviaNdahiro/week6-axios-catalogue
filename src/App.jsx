@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react"
 
 import {
@@ -14,6 +15,7 @@ import ProductCard from "./components/ProductCard.jsx"
 import ProductSkeleton from "./components/ProductSkeleton.jsx"
 import ProductDetailsDialog from "./components/ProductDetailsDialog.jsx"
 import AxiosMethodsDemo from "./components/AxiosMethodsDemo.jsx"
+import ErrorMessage from "./components/ErrorMessage.jsx"
 
 const PAGE_SIZE = 12
 
@@ -318,21 +320,13 @@ function App() {
           </div>
         )}
 
-        {/* Error message and retry button */}
+        {/* Reusable error message */}
         {!loading && error && (
-          <div className="rounded-lg bg-red-100 p-6 text-center">
-            <p className="text-red-700">
-              {error}
-            </p>
-
-            <button
-              type="button"
-              onClick={handleRetry}
-              className="mt-4 rounded-lg bg-green-700 px-6 py-2 font-semibold text-white transition hover:bg-green-800"
-            >
-              Try Again
-            </button>
-          </div>
+          <ErrorMessage
+            message={error}
+            onRetry={handleRetry}
+            title="Unable to load products"
+          />
         )}
 
         {/* Product cards */}
