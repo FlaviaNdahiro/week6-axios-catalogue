@@ -16,6 +16,7 @@ import ProductSkeleton from "./components/ProductSkeleton.jsx"
 import ProductDetailsDialog from "./components/ProductDetailsDialog.jsx"
 import AxiosMethodsDemo from "./components/AxiosMethodsDemo.jsx"
 import ErrorMessage from "./components/ErrorMessage.jsx"
+import NetworkStatus from "./components/NetworkStatus.jsx"
 
 const PAGE_SIZE = 12
 
@@ -237,6 +238,9 @@ function App() {
 
   return (
     <main className="min-h-screen bg-gray-50">
+      {/* Online/offline connection status */}
+      <NetworkStatus />
+
       {/* Header */}
       <header className="bg-green-700 px-6 py-8 text-white">
         <div className="mx-auto max-w-7xl">
