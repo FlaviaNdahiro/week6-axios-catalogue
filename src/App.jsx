@@ -30,6 +30,7 @@ function App() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState("")
   const [loadMoreError, setLoadMoreError] = useState("")
+  const [retryCount, setRetryCount] = useState(0)
 
   // Product details dialog state
   const [selectedProduct, setSelectedProduct] = useState(null)
@@ -150,7 +151,12 @@ function App() {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [searchQuery, selectedCategory])
+  }, [searchQuery, selectedCategory, retryCount])
+
+  // Retry loading the catalogue
+  function handleRetry() {
+    setRetryCount((currentCount) => currentCount + 1)
+  }
 
   // Fetch full details when a product is clicked
   async function handleProductClick(productId) {
@@ -312,11 +318,21 @@ function App() {
           </div>
         )}
 
-        {/* Error message */}
+        {/* Error message and retry button */}
         {!loading && error && (
-          <p className="rounded-lg bg-red-100 p-4 text-center text-red-700">
-            {error}
-          </p>
+          <div className="rounded-lg bg-red-100 p-6 text-center">
+            <p className="text-red-700">
+              {error}
+            </p>
+
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="mt-4 rounded-lg bg-green-700 px-6 py-2 font-semibold text-white transition hover:bg-green-800"
+            >
+              Try Again
+            </button>
+          </div>
         )}
 
         {/* Product cards */}
