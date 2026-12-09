@@ -135,6 +135,7 @@ function App() {
       } catch (err) {
         if (err.code !== "ERR_CANCELED") {
           setError(
+            err.userMessage ||
             getErrorMessage(err, "Failed to load products.")
           )
         }
@@ -172,15 +173,16 @@ function App() {
 
       setSelectedProduct(productData)
     } catch (err) {
-      const message = getErrorMessage(
-        err,
-        "Failed to load product details."
-      )
+      if (err.code !== "ERR_CANCELED") {
+        const message =
+          err.userMessage ||
+          getErrorMessage(err, "Failed to load product details.")
 
-      console.error("Failed to load product details:", message)
+        console.error("Failed to load product details:", message)
 
-      setDetailsError(message)
-      setSelectedProduct({ id: productId })
+        setDetailsError(message)
+        setSelectedProduct({ id: productId })
+      }
     } finally {
       setDetailsLoading(false)
     }
@@ -229,6 +231,7 @@ function App() {
       }
     } catch (err) {
       setLoadMoreError(
+        err.userMessage ||
         getErrorMessage(err, "Could not load more products.")
       )
     } finally {
@@ -369,9 +372,9 @@ function App() {
 
         {/* Load More error */}
         {loadMoreError && (
-          <p className="mt-4 text-center text-red-600">
-            {loadMoreError}
-          </p>
+          <div className="mt-4">
+            <ErrorMessage message={loadMoreError} />
+          </div>
         )}
 
         {/* Category count */}
